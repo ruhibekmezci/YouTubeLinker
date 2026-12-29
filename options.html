@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <title>YouTube Video Notları - Kütüphane</title>
+    <title data-i18n="libraryPageTitle"></title>
     <style>
         body { 
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
@@ -21,173 +21,67 @@
         }
         
         /* ARAMA ÇUBUĞU */
-        .search-container { 
-            text-align: center; 
-            margin-bottom: 20px; 
-        }
-        #search-input { 
-            width: 100%; 
-            max-width: 500px; 
-            padding: 12px 20px; 
-            font-size: 16px; 
-            border: 2px solid #ddd; 
-            border-radius: 25px; 
-            outline: none; 
-            transition: border-color 0.3s, box-shadow 0.3s; 
-        }
-        #search-input:focus { 
-            border-color: #cc0000; 
-            box-shadow: 0 0 8px rgba(204, 0, 0, 0.2); 
-        }
+        .search-container { text-align: center; margin-bottom: 20px; }
+        #search-input { width: 100%; max-width: 500px; box-sizing: border-box; padding: 12px 20px; font-size: 16px; border: 2px solid #ddd; border-radius: 25px; outline: none; transition: border-color 0.3s, box-shadow 0.3s; }
+        #search-input:focus { border-color: #cc0000; box-shadow: 0 0 8px rgba(204, 0, 0, 0.2); }
+
+        /* ARAÇLAR */
+        .toolbar { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; font-size: 12px; color: #666; }
+        .toolbar button, .toolbar select { background: #fff; border: 1px solid #ddd; color: #555; padding: 6px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; }
+        .toolbar button:hover { border-color: #999; }
+        #message { text-align: center; margin-bottom: 15px; font-size: 14px; color: #006400; }
+        #message.error { color: #D8000C; }
 
         /* VİDEO KARTLARI */
-        .video-block { 
-            background: #fff; 
-            border: 1px solid #e0e0e0; 
-            border-radius: 8px; 
-            padding: 20px; 
-            margin-bottom: 25px; 
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05); 
-            transition: transform 0.2s; 
-        }
-        .video-block:hover { 
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1); 
-        }
-        .video-header { 
-            font-size: 18px; 
-            margin-bottom: 15px; 
-            display: flex; 
-            justify-content: space-between; 
-            align-items: center; 
-        }
-        .video-link { 
-            text-decoration: none; 
-            color: #065fd4; 
-            font-weight: bold; 
-        }
-        .video-link:hover { 
-            text-decoration: underline; 
-        }
+        .video-block { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 20px; margin-bottom: 25px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: transform 0.2s; }
+        .video-block:hover { box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .video-header { font-size: 18px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+        .video-link { overflow-wrap: anywhere; text-decoration: none; color: #065fd4; font-weight: bold; }
+        .video-link:hover { text-decoration: underline; }
         
         /* NOT LİSTESİ */
-        .note-list { 
-            list-style: none; 
-            padding: 0; 
-            margin: 0; 
-        }
-        .note-item { 
-            padding: 12px 15px; 
-            border-bottom: 1px solid #f0f0f0; 
-            display: flex; 
-            flex-direction: column; /* Alt alta dizilim */
-            gap: 5px; 
-        }
-        .note-item:last-child { 
-            border-bottom: none; 
-        }
+        .note-list { list-style: none; padding: 0; margin: 0; }
+        .note-item { padding: 12px 15px; border-bottom: 1px solid #f0f0f0; display: flex; flex-direction: column; gap: 5px; }
+        .note-item:last-child { border-bottom: none; }
         
-        /* ÜST SATIR (Zaman - Metin - İkonlar) */
-        .note-header-row {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            width: 100%;
-        }
+        /* ÜST SATIR */
+        .note-header-row { display: flex; align-items: center; gap: 15px; width: 100%; }
         
-        .timestamp-link { 
-            color: #fff; 
-            background-color: #555; 
-            padding: 2px 8px; 
-            border-radius: 4px; 
-            text-decoration: none; 
-            font-size: 12px; 
-            font-weight: bold; 
-            min-width: 50px; 
-            text-align: center; 
-            display: inline-block; 
-            flex-shrink: 0; 
-        }
-        .timestamp-link:hover { 
-            background-color: #cc0000; 
-        }
+        .timestamp-link { color: #fff; background-color: #555; padding: 2px 8px; border-radius: 4px; text-decoration: none; font-size: 12px; font-weight: bold; min-width: 50px; text-align: center; display: inline-block; flex-shrink: 0; }
+        .timestamp-link:hover { background-color: #cc0000; }
         
-        .note-content { 
-            flex-grow: 1; 
-            display: flex; 
-            align-items: center; 
-            gap: 10px; 
-            flex-wrap: wrap;
-        }
-        .note-text { 
-            font-size: 16px; 
-            color: #333; 
-        }
+        .note-content { flex-grow: 1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .note-text { overflow-wrap: anywhere; font-size: 16px; color: #333; }
         
-        /* RESİM STİLLERİ */
-        .note-image { 
-            max-width: 200px; 
-            max-height: 120px; 
-            border-radius: 4px; 
-            border: 1px solid #ddd; 
-            cursor: pointer; 
-            transition: transform 0.2s; 
-            display: block; 
-        }
-        .note-image:hover { 
-            transform: scale(1.05); 
-            box-shadow: 0 4px 8px rgba(0,0,0,0.2); 
-        }
+        .note-image { height: 30px; width: auto; border-radius: 4px; border: 1px solid #ddd; cursor: pointer; transition: transform 0.2s; display: block; }
+        .note-image:hover { transform: scale(1.05); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
 
         /* AÇIKLAMA BUTONU (KALEM İKONU) */
         .btn-toggle-desc {
-            background: none;
-            border: none;
-            cursor: pointer;
-            font-size: 18px;
-            color: #ccc; /* Varsayılan Gri */
-            padding: 5px;
-            border-radius: 50%;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            background: none; border: none; cursor: pointer; font-size: 18px; color: #ccc; 
+            padding: 5px; border-radius: 50%; transition: all 0.2s; display: flex; align-items: center; justify-content: center;
         }
-        .btn-toggle-desc:hover {
-            background-color: #eee;
-            color: #666;
-        }
-        /* Doluysa Turuncu */
-        .btn-toggle-desc.has-content {
-            color: #ff9800;
-        }
-        /* Açıksa Mavi */
-        .btn-toggle-desc.active {
-            color: #007bff;
-            background-color: #e9f5ff;
-        }
+        .btn-toggle-desc:hover { background-color: #eee; color: #666; }
+        .btn-toggle-desc.has-content { color: #ff9800; } /* Doluysa Turuncu */
+        .btn-toggle-desc.active { color: #007bff; background-color: #e9f5ff; } /* Açıksa Mavi */
 
         /* GİZLİ AÇIKLAMA KUTUSU */
         .note-description {
             display: none; /* Başlangıçta GİZLİ */
-            width: 96%;
-            height: 60px;
-            margin-top: 5px;
-            padding: 10px;
-            font-size: 14px;
-            border: 1px solid #e0e0e0;
-            border-radius: 6px;
-            background-color: #fcfcfc;
-            color: #555;
-            resize: vertical;
-            font-family: 'Segoe UI', sans-serif;
+            width: 100%; box-sizing: border-box; height: 60px; margin-top: 5px; padding: 10px; font-size: 14px;
+            border: 1px solid #e0e0e0; border-radius: 6px; background-color: #fcfcfc; color: #555;
+            resize: vertical; font-family: 'Segoe UI', sans-serif;
         }
-        .note-description:focus {
-            border-color: #bbb;
-            background-color: #fff;
-            outline: none;
-        }
+        .note-description:focus { border-color: #bbb; background-color: #fff; outline: none; }
 
-        /* DİĞERLERİ */
+        .btn-delete-note { background: none; border: none; color: #bbb; font-size: 16px; padding: 5px; border-radius: 50%; cursor: pointer; }
+        .btn-delete-note:hover { background-color: #ffebeb; color: red; }
+
+        /* BÜYÜTÜLMÜŞ RESİM */
+        #lightbox { padding: 0; border: none; background: none; max-width: 95vw; max-height: 95vh; }
+        #lightbox::backdrop { background: rgba(0,0,0,0.8); }
+        #lightbox img { display: block; max-width: 95vw; max-height: 95vh; cursor: zoom-out; }
+
         .no-notes { text-align: center; color: #777; margin-top: 50px; font-size: 18px; }
         .btn-delete { background-color: #fff; border: 1px solid #ddd; color: #777; padding: 5px 10px; cursor: pointer; border-radius: 4px; font-size: 12px; }
         .btn-delete:hover { background-color: #ffebeb; color: red; border-color: red; }
@@ -195,20 +89,23 @@
     </style>
 </head>
 <body>
-    <h1>📚 Video Notları Kütüphanem</h1>
-    
-    <div id="storage-info" style="text-align:center; margin-bottom:10px; font-weight:bold; color:#666; font-size: 12px;"></div>
-    
+    <h1 data-i18n="libraryTitle"></h1>
+    <div class="toolbar">
+        <span id="storage-info"></span>
+        <button id="export-btn" data-i18n="libraryExport"></button>
+        <button id="import-btn" data-i18n="libraryImport"></button>
+        <input type="file" id="import-file" accept=".json,application/json" hidden>
+        <select data-language-select></select>
+    </div>
+    <div id="message" role="status"></div>
     <div class="search-container">
-        <input type="text" id="search-input" placeholder="🔍 Video başlığı, not veya açıklamalarda ara...">
+        <input type="search" id="search-input" data-i18n-placeholder="librarySearch">
     </div>
-
-    <div id="library-container">
-        <div class="no-notes">Henüz kaydedilmiş not yok...</div>
-    </div>
-    
-    <div id="no-result-msg">Aradığınız kriterlere uygun not bulunamadı.</div>
-
+    <div id="library-container"></div>
+    <div id="no-result-msg" data-i18n="libraryNoResult"></div>
+    <dialog id="lightbox"><img alt=""></dialog>
+    <script src="i18n.js"></script>
+    <script src="common.js"></script>
     <script src="options.js"></script>
 </body>
 </html>

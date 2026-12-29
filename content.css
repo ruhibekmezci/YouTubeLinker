@@ -1,0 +1,59 @@
+/* İşaretçiler (Sarı Çizgiler) */
+.yt-linker-marker {
+  position: absolute; top: 0; bottom: 0; width: 4px;
+  background-color: #FFD700; z-index: 999; cursor: pointer; pointer-events: auto;
+  box-shadow: 1px 0 2px rgba(0,0,0,0.5); transition: transform 0.1s;
+}
+.yt-linker-marker:hover { transform: scaleY(1.5); background-color: #FF4500; }
+
+/* Tooltip (Not Önizleme) */
+#yt-linker-tooltip {
+  position: fixed; display: none; pointer-events: none; z-index: 2147483646;
+  max-width: 300px; padding: 8px 12px; box-sizing: border-box;
+  background: rgba(0,0,0,0.9); color: #fff;
+  border: 1px solid #444; border-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+  font: 13px/1.4 Roboto, Arial, sans-serif; white-space: normal; overflow-wrap: anywhere;
+}
+
+/* Bildirim */
+#yt-linker-toast {
+  position: fixed; bottom: 20px; right: 20px; padding: 12px 24px; z-index: 2147483647;
+  background: #333; color: #fff; border-radius: 8px;
+  font: 14px Arial, sans-serif; opacity: 0; transition: opacity 0.3s ease;
+}
+#yt-linker-toast.yt-linker-error { background: #d32f2f; }
+#yt-linker-toast.yt-linker-visible { opacity: 1; }
+
+/* Native Input Stili (Işınlanma) */
+.yt-linker-native-input {
+  background: #333; color: #fff; border: 1px solid #3ea6ff; border-radius: 2px;
+  padding: 0 4px; font-family: Roboto, Arial, sans-serif; font-size: 100%;
+  width: 60px; outline: none; line-height: normal;
+}
+
+/* Tam Ekran Uyumlu Modal */
+.yt-linker-modal-overlay {
+  position: fixed; inset: 0; z-index: 2147483647;
+  background: rgba(0,0,0,0.6);
+  display: flex; justify-content: center; align-items: center;
+}
+.yt-linker-modal-box {
+  background: #212121; color: #fff; padding: 20px; border-radius: 8px;
+  width: 400px; max-width: calc(100vw - 32px); box-sizing: border-box;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.5); border: 1px solid #444;
+  font: 14px Roboto, Arial, sans-serif;
+}
+.yt-linker-modal-title { margin-bottom: 10px; font-size: 16px; font-weight: bold; }
+.yt-linker-modal-input {
+  width: 100%; padding: 8px; margin-bottom: 15px; border-radius: 4px; font-size: 14px;
+  border: 1px solid #555; background: #121212; color: #fff; box-sizing: border-box;
+}
+.yt-linker-modal-shot { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; font-size: 12px; color: #aaa; }
+.yt-linker-modal-shot img { height: 45px; border-radius: 4px; }
+.yt-linker-modal-shot button { margin-left: auto; background: none; border: none; color: #aaa; font-size: 16px; cursor: pointer; }
+.yt-linker-modal-buttons { display: flex; justify-content: flex-end; gap: 10px; }
+.yt-linker-btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+.yt-linker-btn-delete { background: transparent; color: #ff6b6b; margin-right: auto; }
+.yt-linker-btn-cancel { background: transparent; color: #aaa; }
+.yt-linker-btn-save { background: #3ea6ff; color: #000; }
+.yt-linker-btn-save:hover { background: #65b8ff; }

@@ -1,119 +1,85 @@
-# 📺 YouTube Linker & Study Assistant
+# VideoMarker for YouTube
 
-<table align="center">
-  <tr>
-    <td><img src="https://github.com/user-attachments/assets/d537397f-3dae-42b4-a239-4b9ecf7d8cca" width="350" alt="img1"></td>
-    <td><img src="https://github.com/user-attachments/assets/61ae7806-4e5b-4260-892b-108e1d591cf7" width="350" alt="img2"></td>
-  </tr>
-</table>
+**English** · [Türkçe](README.tr.md)
 
+A Chrome extension that turns YouTube into a study desk. Pin notes to the exact second of a video, capture frames, share the moment as a link or QR code, and find everything again in one library.
 
-**The ultimate productivity tool for YouTube learners, researchers, and power users.**
+No account and no server: your notes stay in your browser.
 
-[Features](#-key-features) • [Installation](#-installation) • [Usage](#-keyboard-shortcuts-hotkeys)
+![Pressing Alt+A adds a note, which becomes a yellow marker on the progress bar](docs/gif/en/1-notes.gif)
 
-![Chrome](https://img.shields.io/badge/Chrome-Extension-googlechrome?style=flat&logo=google-chrome)
-![Manifest](https://img.shields.io/badge/Manifest-V3-blue)
-![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-yellow)
+## How it works
 
-</div>
+### 1. Pin a note to a moment
 
----
+Press `Alt + A` while watching. The video pauses, you type your note, and a yellow marker appears on the progress bar. Hover over the marker to read the note, click it to return to that second, or right-click it to edit or delete the note.
 
-## 💡 What is it?
+### 2. Attach a screenshot
 
-**YouTube Linker** is not just a link copier. It transforms YouTube into a **personal study station**. 
+Press `Alt + S` to copy the current frame without the player controls. If you then press `Alt + A` on the same video, the frame is attached to your note.
 
-It allows you to **pin notes** directly onto the video timeline, capture clean **screenshots** of specific frames, generate **QR codes** for mobile sharing, and manage everything in a searchable **Local Library**.
+![Alt+S copies the frame and Alt+A attaches it to a note](docs/gif/en/2-screenshot.gif)
 
-No accounts needed. No cloud sync. **100% Local & Private.**
+### 3. Share the exact second
 
----
+`Alt + C` copies a link that opens the video at the current second. It pastes as a clickable title in apps such as Word, Notion and Google Docs, and as plain text with the address elsewhere. `Alt + Q` copies a QR code for the same moment, so you can continue on your phone.
 
-## ✨ Key Features
+![A timestamped link and a QR code pasted into a document](docs/gif/en/3-share.gif)
 
-<img width="961" height="617" alt="image" src="https://github.com/user-attachments/assets/a367f583-ede5-4ac7-81bd-b3106fca3747" />
+### 4. Jump to a time
 
+Right-click the current time in the player, type a time such as `7:45` or `1:02:03`, and press Enter.
 
-### 1. 📝 Timeline Notes (The "Sticky Note" Feature)
-Don't just watch; interact. Press `Alt + A` to pin a note to the exact second you are watching.
-* **Visual Markers:** Yellow markers appear on the progress bar.
-* **Hover Preview:** Hover over markers to read your notes instantly.
-* **Edit/Delete:** Right-click any marker to modify.
+![Typing a time into the player to jump there](docs/gif/en/4-jump.gif)
 
-![Timelinenotes3](https://github.com/user-attachments/assets/6495726c-871a-4c8c-a30c-c0a6babcf323)
+### 5. Find everything in the library
 
-### 2. 🔗 Smart Link Copy
-Solves the "WhatsApp vs. Word" problem.
-* **Rich Text:** Pastes as a clickable hyperlink in **Notion, Word, Google Docs**.
-* **Plain Text:** Pastes as `Title + URL` in **WhatsApp, Discord, VS Code**.
-* 
-![smartlinkcopy](https://github.com/user-attachments/assets/2d5d54fc-32bc-4349-aa6f-0d054f89f0a7)
+The library lists all your notes by video. Search titles, notes and descriptions, add a longer description to a note, enlarge saved frames, and click a time to open the video right there. You can also back up your notes to a file and restore them.
 
-### 3. 📸 Intelligent Screenshot
-Captures the raw video frame without the player controls (play button, progress bar, gradients).
-* **Auto-Save:** If you take a screenshot (`Alt+S`) and immediately add a note (`Alt+A`), the image is **attached to your note** automatically!
+![Browsing, searching and opening notes in the library](docs/gif/en/5-library.gif)
 
-![screenshot](https://github.com/user-attachments/assets/25bf91c0-2557-443b-806b-e6b599f2f5c4)
+## Shortcuts
 
+| Shortcut | What it does |
+| :--- | :--- |
+| `Alt + A` | Add a note at the current second |
+| `Alt + S` | Copy the current frame |
+| `Alt + C` | Copy a link to the current second |
+| `Alt + Q` | Copy a QR code for the current second |
 
-### 4. 📚 The Library (Options Page)
-A powerful dashboard to manage your knowledge.
-* **Search:** Filter by video title, note content, or descriptions.
-* **Detailed Descriptions:** Add expandable/collapsible detailed notes (up to 250 chars) for every timestamp.
-* **Visual Gallery:** View your attached screenshots directly in the list.
+The same actions, the library and the language setting (English or Turkish) are in the extension's toolbar popup.
 
-![optionspage1](https://github.com/user-attachments/assets/d4360277-eb4f-401d-9710-beb6cb7640b5)
-![optionspage2](https://github.com/user-attachments/assets/607b8df0-04f1-435f-8327-b1fe95bd98c3)
+## Installation
 
-### 5. 📱 QR Code Generator
-Instantly generate a QR code for the current timestamp to continue watching on your phone.
+1. Get the code: choose **Code > Download ZIP** on this page and unzip it, or run:
+   ```bash
+   git clone https://github.com/ruhibekmezci/YouTubeLinker.git
+   ```
+2. Open `chrome://extensions` in Chrome.
+3. Turn on **Developer mode** in the top right.
+4. Click **Load unpacked** and select the folder that contains `manifest.json`.
+5. Refresh any YouTube tabs that were already open.
 
-![qrcodegenerate](https://github.com/user-attachments/assets/c5e5d947-79dc-4a5d-924f-2c71d0a67d40)
+**Updating:** replace the files in the same folder, then click the reload icon on the extension's card. Do not remove the extension first, because Chrome deletes your notes along with it. Back them up from the library beforehand to be safe.
 
+## Privacy
 
-## 🚀 Keyboard Shortcuts (Hotkeys)
+Notes, descriptions and screenshots are stored in your browser (`chrome.storage.local`) and are not sent to any server. See the [privacy policy](privacy-policy.md) (in Turkish).
 
-Master the extension without touching your mouse:
+| Permission | Why it is needed |
+| :--- | :--- |
+| `storage`, `unlimitedStorage` | Keep your notes and screenshots on your device |
+| `clipboardWrite` | Copy links, frames and QR codes |
+| `activeTab` | Let the popup work with the YouTube tab you are on |
 
-| Shortcut | Action | Description |
-| :--- | :--- | :--- |
-| **`Alt + A`** | **Add Note** | Pins a note to the current timestamp. |
-| **`Alt + C`** | **Copy Link** | Copies smart link to clipboard. |
-| **`Alt + S`** | **Screenshot** | Copies clean frame to clipboard & memory. |
-| **`Alt + Q`** | **QR Code** | Copies QR image to clipboard. |
+The extension runs only on YouTube pages.
+
+## Development
+
+Plain JavaScript with no build step. Run the tests with `node tests/test_suite.js`.
+
+Ideas and bug reports are welcome in [Issues](https://github.com/ruhibekmezci/YouTubeLinker/issues).
 
 ---
 
-## 🔧 Installation
-
-Since this is a powerful developer tool, it is installed via "Developer Mode".
-
-1.  **Clone the Repository:**
-    ```bash
-    git clone [https://github.com/USERNAME/YouTubeLinker.git](https://github.com/USERNAME/YouTubeLinker.git)
-    ```
-2.  **Download Dependency:**
-    * Download `qrcode.min.js` from [cdnjs](https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js).
-    * Place it **inside the project folder** (same level as `manifest.json`).
-3.  **Load in Chrome:**
-    * Go to `chrome://extensions`.
-    * Enable **Developer mode** (top right).
-    * Click **Load unpacked**.
-    * Select the project folder.
-
----
-
-## 📂 Data & Privacy
-
-* **Storage:** All data (notes, images, links) is stored in your browser's `Local Storage`.
-* **Unlimited Storage:** The extension uses the `unlimitedStorage` permission to save high-quality screenshots and thousands of notes.
-* **Privacy:** No data is sent to any external server. It stays on your machine.
-
----
-
-## 🤝 Contributing
-
-Feel free to open issues or pull requests if you have ideas to make this assistant even smarter!
-
-**Developed with ❤️ for productive learning.**
+This project is not affiliated with YouTube or Google. The video in the GIFs is a demo made for this page.
