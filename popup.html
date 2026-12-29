@@ -2,7 +2,6 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <script src="qrcode.min.js"></script>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -11,10 +10,12 @@
             background-color: #f4f4f4;
             text-align: center;
         }
-        h3 { margin-top: 0; color: #333; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        h3 { margin: 0; color: #333; }
+        select { padding: 4px; border: 1px solid #ccc; border-radius: 4px; background: #fff; font-size: 12px; }
         #status {
             font-size: 14px;
-            min-height: 40px;
+            min-height: 20px;
             padding: 10px;
             background: #fff;
             border: 1px solid #ddd;
@@ -22,10 +23,10 @@
             word-wrap: break-word;
             margin-bottom: 15px;
         }
-        .success { color: #006400; font-weight: bold; }
-        .error { color: #D8000C; }
-        
-        /* Izgara (Grid) yapısı: 2 satır, 2 sütun */
+        #status.success { color: #006400; font-weight: bold; }
+        #status.error { color: #D8000C; }
+
+        /* Izgara (Grid) yapısı: 2 satır, 2 sütun + kütüphane */
         .button-group {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -41,29 +42,38 @@
             font-weight: bold;
         }
         button:hover { opacity: 0.85; }
-        button:disabled { background-color: #ccc; cursor: not-allowed; }
 
-        #copyButton { background-color: #007bff; } /* Mavi */
-        #qrButton { background-color: #4CAF50; }   /* Yeşil */
-        #shotButton { background-color: #E91E63; } /* Pembe */
-        #noteButton { background-color: #ff9800; color: black;} /* Turuncu */
+        #copyButton { background-color: #0069d9; }  /* Mavi */
+        #qrButton { background-color: #2e7d32; }    /* Yeşil */
+        #shotButton { background-color: #d81b60; }  /* Pembe */
+        #noteButton { background-color: #ff9800; color: black; } /* Turuncu */
+        #libraryButton { background-color: #444; grid-column: 1 / -1; }
+        button:disabled { background-color: #ccc !important; color: #666 !important; cursor: not-allowed; opacity: 1; }
 
+        #shortcuts { margin: 12px 0 0; font-size: 11px; color: #666; }
     </style>
 </head>
 <body>
-    <h3>YouTubeLinker</h3>
-    
-    <div id="status">Veriler alınıyor...</div>
+    <header>
+        <h3 id="title"></h3>
+        <select data-language-select></select>
+    </header>
+
+    <div id="status" role="status"></div>
 
     <div class="button-group">
-        <button id="copyButton" disabled>Link Kopyala</button>
-        <button id="shotButton" disabled>📸 Resim Çek</button>
-        <button id="qrButton" disabled>QR Kod</button>
-        <button id="noteButton" disabled>📌 Not Ekle</button>
+        <button id="copyButton" data-i18n="popupCopyLink" disabled></button>
+        <button id="shotButton" data-i18n="popupScreenshot" disabled></button>
+        <button id="qrButton" data-i18n="popupQr" disabled></button>
+        <button id="noteButton" data-i18n="popupAddNote" disabled></button>
+        <button id="libraryButton" data-i18n="popupLibrary"></button>
     </div>
 
-    <div id="qrcode-container" style="display: none;"></div>
+    <p id="shortcuts" data-i18n="popupShortcuts"></p>
 
+    <script src="qrcode.min.js"></script>
+    <script src="i18n.js"></script>
+    <script src="common.js"></script>
     <script src="popup.js"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 YouTubeLinker - Gizlilik Politikası
-Son Güncelleme Tarihi: 15 Ekim 2026
+Son Güncelleme Tarihi: 29 Aralık 2026
 
 Bu Gizlilik Politikası, YouTubeLinker tarayıcı uzantısının ("Uzantı") kullanıcı verilerini nasıl ele aldığını açıklar.
 
@@ -12,7 +12,9 @@ Uzantı, YouTube videoları üzerinde aldığınız zaman damgalı notları, met
 3. İzinlerin Kullanımı
 Storage / UnlimitedStorage: Aldığınız notları ve ekran görüntülerini cihazınızda yerel olarak saklamak için kullanılır.
 
-Tabs: YouTube videolarında süre bilgisine erişmek ve bağlantı oluşturmak için kullanılır.
+ActiveTab: Uzantı penceresini açtığınızda, bulunduğunuz YouTube sekmesindeki videonun süre bilgisine erişmek ve bağlantı oluşturmak için kullanılır.
+
+ClipboardWrite: Bağlantıyı, ekran görüntüsünü ve QR kodu panoya kopyalamak için kullanılır.
 
 4. İletişim
 Gizlilik politikamız hakkında sorularınız için bizimle iletişime geçebilirsiniz.

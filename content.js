@@ -1,376 +1,385 @@
-// content.js (V2.5 - Fullscreen Fix + Marker Fix)
+// content.js - YouTube sayfasında çalışan kısım: notlar, işaretçiler, kısayollar
 
-// --- CSS STİLLERİ ---
-const styles = `
-  /* İşaretçiler (Sarı Çizgiler) */
-  .yt-linker-marker {
-    position: absolute; top: 0; bottom: 0; width: 4px;
-    background-color: #FFD700; z-index: 999; cursor: pointer; pointer-events: auto;
-    box-shadow: 1px 0 2px rgba(0,0,0,0.5); transition: transform 0.1s;
-  }
-  .yt-linker-marker:hover { transform: scaleY(1.5); background-color: #FF4500; }
-  
-  /* Tooltip (Not Önizleme) */
-  #yt-linker-tooltip {
-    position: absolute; background: rgba(0,0,0,0.9); color: white; padding: 8px 12px;
-    border-radius: 4px; font-size: 13px; font-family: Roboto, Arial; pointer-events: none;
-    z-index: 10000; white-space: nowrap; box-shadow: 0 2px 10px rgba(0,0,0,0.5);
-    border: 1px solid #444; display: none;
-  }
+const t = I18N.t;
 
-  /* Native Input Stili (Işınlanma) */
-  .yt-linker-native-input {
-    background: #333; color: #fff; border: 1px solid #3ea6ff; border-radius: 2px;
-    padding: 0 4px; font-family: "Roboto", "Arial", sans-serif; font-size: 100%;
-    width: 60px; outline: none; line-height: normal;
-  }
-
-  /* YENİ: Tam Ekran Uyumlu Modal Stili */
-  .yt-linker-modal-overlay {
-    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(0, 0, 0, 0.6); z-index: 2147483647; /* En üst katman */
-    display: flex; justify-content: center; align-items: center;
-  }
-  .yt-linker-modal-box {
-    background: #212121; color: #fff; padding: 20px; border-radius: 8px;
-    width: 400px; box-shadow: 0 4px 10px rgba(0,0,0,0.5);
-    border: 1px solid #444; font-family: Roboto, Arial;
-  }
-  .yt-linker-modal-title { margin-bottom: 10px; font-size: 16px; font-weight: bold; }
-  .yt-linker-modal-input {
-    width: 100%; padding: 8px; margin-bottom: 15px; border-radius: 4px;
-    border: 1px solid #555; background: #121212; color: #fff; box-sizing: border-box;
-  }
-  .yt-linker-modal-buttons { text-align: right; }
-  .yt-linker-btn {
-    padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; margin-left: 10px;
-  }
-  .yt-linker-btn-cancel { background: transparent; color: #aaa; }
-  .yt-linker-btn-save { background: #3ea6ff; color: #000; }
-  .yt-linker-btn-save:hover { background: #65b8ff; }
-`;
-
-const styleSheet = document.createElement("style");
-styleSheet.innerText = styles;
-document.head.appendChild(styleSheet);
-
-let tooltipDiv = document.createElement('div');
-tooltipDiv.id = 'yt-linker-tooltip';
-document.body.appendChild(tooltipDiv);
-
-// --- GLOBAL DEĞİŞKENLER ---
+// Son alınan ekran görüntüsü: { videoID, image }. Aynı videoda eklenen ilk nota iliştirilir.
 let latestScreenshot = null;
 
+const tooltipDiv = document.createElement('div');
+tooltipDiv.id = 'yt-linker-tooltip';
+
 // --- YARDIMCI FONKSİYONLAR ---
-function showNotification(message, type = "success") {
-  const oldDiv = document.getElementById("yt-linker-toast"); if (oldDiv) oldDiv.remove();
-  const div = document.createElement("div"); div.id = "yt-linker-toast"; div.textContent = message;
-  div.style.cssText = `position:fixed; bottom:20px; right:20px; padding:12px 24px; 
-                       background-color:${type === "success" ? "#333" : "#d32f2f"}; 
-                       color:#fff; border-radius:8px; z-index:2147483647; 
-                       font-family:Arial; font-size:14px; opacity:0; transition:opacity 0.3s ease;`;
-  document.body.appendChild(div);
-  setTimeout(() => { div.style.opacity = "1"; }, 10);
-  setTimeout(() => { div.style.opacity = "0"; setTimeout(() => div.remove(), 300); }, 3000);
+// Tam ekranda yalnızca tam ekran öğesinin içindekiler görünür.
+function overlayRoot() {
+  return document.fullscreenElement || document.body;
 }
 
-function formatTime(totalSeconds) {
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = Math.floor(totalSeconds % 60);
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+function showNotification(message, type = 'success') {
+  document.getElementById('yt-linker-toast')?.remove();
+  const div = document.createElement('div');
+  div.id = 'yt-linker-toast';
+  div.textContent = message;
+  div.classList.toggle('yt-linker-error', type === 'error');
+  overlayRoot().appendChild(div);
+  setTimeout(() => div.classList.add('yt-linker-visible'), 10);
+  setTimeout(() => { div.classList.remove('yt-linker-visible'); setTimeout(() => div.remove(), 300); }, 3000);
 }
 
+// "90", "1:30" veya "1:02:03" biçimini saniyeye çevirir; geçersizse null.
 function parseInputTime(input) {
-    if (!input) return null;
-    const parts = input.trim().split(':').map(Number);
-    let seconds = 0;
-    if (parts.some(isNaN)) return null; 
-    if (parts.length === 1) { seconds = parts[0]; }
-    else if (parts.length === 2) { seconds = parts[0] * 60 + parts[1]; }
-    else if (parts.length === 3) { seconds = parts[0] * 3600 + parts[1] * 60 + parts[2]; }
-    return seconds;
+  const text = input.trim();
+  if (!/^\d+(:\d{1,2}){0,2}$/.test(text)) return null;
+  return text.split(':').reduce((total, part) => total * 60 + Number(part), 0);
 }
 
 function getVideoID() {
-  const urlParams = new URLSearchParams(window.location.search);
-  let id = urlParams.get('v');
-  if (id) return id;
-  const match = window.location.href.match(/\/shorts\/([a-zA-Z0-9_-]{11})/);
-  if (match) return match[1];
-  return null;
+  return getVideoIDFromUrl(location.href);
 }
 
+// Sayfada önizleme veya mini oynatıcı videoları da olabilir; asıl oynatıcı önceliklidir.
+function getVideoElement() {
+  const selector = location.pathname.startsWith('/shorts/') ? '#shorts-player video' : '#movie_player video';
+  const main = document.querySelector(selector);
+  if (main) return main;
+  const videos = [...document.querySelectorAll('video')];
+  return videos.find((video) => video.offsetWidth > 0 && !video.paused)
+    || videos.find((video) => video.offsetWidth > 0)
+    || null;
+}
+
+// Reklam sırasında video öğesi reklamı oynatır; süre ve görüntü asıl videoya ait değildir.
+function isAdShowing() {
+  return Boolean(document.querySelector('#movie_player.ad-showing'));
+}
+
+function getVideoTitle() {
+  if (!location.pathname.startsWith('/shorts/')) {
+    const heading = document.querySelector('ytd-watch-metadata h1 yt-formatted-string, h1.ytd-video-primary-info-renderer yt-formatted-string');
+    const title = heading?.textContent.trim();
+    if (title) return title;
+  }
+  return document.title.replace(/^\(\d+\+?\)\s*/, '').replace(/ - YouTube$/, '').trim() || getVideoID();
+}
+
+// Geçerli videonun bilgileri veya { error: çeviri anahtarı }
 function getVideoData() {
-  try {
-    let title = "";
-    const titleElement = document.querySelector("h1.ytd-video-primary-info-renderer yt-formatted-string");
-    if (titleElement && titleElement.textContent) title = titleElement.textContent;
-    if (!title) title = document.querySelector('meta[name="title"]')?.content;
-    if (!title) title = document.title.split(" - YouTube")[0];
-
-    const videoElement = document.querySelector('video');
-    const currentTimeInSeconds = videoElement ? videoElement.currentTime : 0;
-
-    let baseUrl = window.location.href.replace(/&t=\d+s?/, '');
-    if (baseUrl.includes("/shorts/") || baseUrl.includes("m.youtube.com")) {
-        const match = baseUrl.match(/([a-zA-Z0-9_-]{11})/);
-        if (match) baseUrl = `https://www.youtube.com/watch?v=${match[1]}`;
-    }
-    return { title, currentTime: currentTimeInSeconds, baseUrl };
-  } catch (e) { return null; }
+  const videoID = getVideoID();
+  const video = getVideoElement();
+  if (!videoID || !video) return { error: 'errNoVideo' };
+  if (isAdShowing()) return { error: 'errAdPlaying' };
+  return { videoID, title: getVideoTitle(), currentTime: video.currentTime };
 }
 
-function compressImage(videoElement) {
-    let width = videoElement.videoWidth;
-    let height = videoElement.videoHeight;
-    const MAX_WIDTH = 800;
-    if (width > MAX_WIDTH) {
-        const scaleFactor = MAX_WIDTH / width;
-        width = MAX_WIDTH;
-        height = height * scaleFactor;
-    }
-    const canvas = document.createElement("canvas");
-    canvas.width = width; canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(videoElement, 0, 0, width, height);
-    return canvas.toDataURL("image/jpeg", 0.6);
+function drawVideo(video, maxWidth = Infinity) {
+  if (!video.videoWidth) throw new Error('errScreenshot');
+  const scale = Math.min(1, maxWidth / video.videoWidth);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(video.videoWidth * scale);
+  canvas.height = Math.round(video.videoHeight * scale);
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+  return canvas;
 }
 
-// --- YENİ: ÖZEL MODAL FONKSİYONU (Fullscreen Fix) ---
-function openCustomModal(title, callback) {
-  const old = document.getElementById('yt-linker-modal');
-  if (old) old.remove();
+function takeScreenshot(videoID) {
+  const video = getVideoElement();
+  const canvas = drawVideo(video);
+  latestScreenshot = { videoID, image: drawVideo(video, 800).toDataURL('image/jpeg', 0.6) };
+  return canvas;
+}
 
-  const overlay = document.createElement('div');
+// Yazarken YouTube kısayollarının (k, f, m, boşluk...) çalışmasını engeller.
+function isolateKeyboard(element) {
+  ['keydown', 'keyup', 'keypress'].forEach((type) => element.addEventListener(type, (e) => e.stopPropagation()));
+}
+
+function createElement(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text) element.textContent = text;
+  return element;
+}
+
+// --- NOT PENCERESİ ---
+// onSave(metin, görüntü), onDelete() ve her kapanışta onClose() çağrılır.
+function openNoteModal({ title, text = '', screenshot = null, onSave, onDelete, onClose }) {
+  const overlay = createElement('div', 'yt-linker-modal-overlay');
   overlay.id = 'yt-linker-modal';
-  overlay.className = 'yt-linker-modal-overlay';
-  
-  overlay.innerHTML = `
-    <div class="yt-linker-modal-box">
-      <div class="yt-linker-modal-title">${title}</div>
-      <input type="text" class="yt-linker-modal-input" placeholder="Notunuzu buraya yazın..." autofocus>
-      <div class="yt-linker-modal-buttons">
-        <button class="yt-linker-btn yt-linker-btn-cancel">İptal</button>
-        <button class="yt-linker-btn yt-linker-btn-save">Kaydet</button>
-      </div>
-    </div>
-  `;
+  const box = createElement('div', 'yt-linker-modal-box');
+  box.append(createElement('div', 'yt-linker-modal-title', title));
 
-  // Tam ekranda mıyız kontrol et ve ona göre ekle
-  const fullscreenElement = document.fullscreenElement || document.webkitFullscreenElement;
-  if (fullscreenElement) {
-    fullscreenElement.appendChild(overlay);
-  } else {
-    document.body.appendChild(overlay);
+  const input = createElement('input', 'yt-linker-modal-input');
+  input.type = 'text';
+  input.placeholder = t('notePlaceholder');
+  input.value = text;
+  box.append(input);
+
+  if (screenshot) {
+    const row = createElement('div', 'yt-linker-modal-shot');
+    const img = createElement('img');
+    img.src = screenshot;
+    const removeButton = createElement('button', '', '✕');
+    removeButton.title = t('screenshotRemove');
+    removeButton.onclick = () => { screenshot = null; latestScreenshot = null; row.remove(); input.focus(); };
+    row.append(img, createElement('span', '', t('screenshotAttached')), removeButton);
+    box.append(row);
   }
 
-  const input = overlay.querySelector('input');
-  const btnSave = overlay.querySelector('.yt-linker-btn-save');
-  const btnCancel = overlay.querySelector('.yt-linker-btn-cancel');
-
-  input.focus();
-
-  const close = () => { overlay.remove(); };
-  
+  const close = () => { overlay.remove(); onClose?.(); };
   const save = () => {
-    const text = input.value;
+    const value = input.value.trim();
+    if (!value) { input.focus(); return; }
     close();
-    if (text) callback(text); 
-    else callback(null);      
+    onSave(value, screenshot);
   };
 
-  btnSave.onclick = save;
-  btnCancel.onclick = () => { close(); callback(null); };
+  const buttons = createElement('div', 'yt-linker-modal-buttons');
+  if (onDelete) {
+    const deleteButton = createElement('button', 'yt-linker-btn yt-linker-btn-delete', t('delete'));
+    deleteButton.onclick = () => { close(); onDelete(); };
+    buttons.append(deleteButton);
+  }
+  const cancelButton = createElement('button', 'yt-linker-btn yt-linker-btn-cancel', t('cancel'));
+  cancelButton.onclick = close;
+  const saveButton = createElement('button', 'yt-linker-btn yt-linker-btn-save', t('save'));
+  saveButton.onclick = save;
+  buttons.append(cancelButton, saveButton);
+  box.append(buttons);
+  overlay.append(box);
 
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') save();
-    if (e.key === 'Escape') { close(); callback(null); }
-    e.stopPropagation(); 
+  isolateKeyboard(overlay);
+  overlay.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    if (e.key === 'Escape') close();
+    if (e.key === 'Enter' && e.target === input) save();
   });
+
+  overlayRoot().appendChild(overlay);
+  input.focus();
 }
 
-// --- NATIVE TIME EDITOR ---
+function focusOpenModal() {
+  const input = document.querySelector('#yt-linker-modal input');
+  input?.focus();
+  return Boolean(input);
+}
+
+// --- SÜREYE SAĞ TIKLAYARAK IŞINLANMA ---
 function enableNativeTimeEditing() {
-    const timeCurrentElement = document.querySelector('.ytp-time-current');
-    if (!timeCurrentElement || timeCurrentElement.classList.contains('yt-linker-editable')) return;
+  const timeElement = document.querySelector('.ytp-time-current');
+  if (!timeElement) return;
+  timeElement.title = t('jumpHint');
+  if (timeElement.classList.contains('yt-linker-editable')) return;
+  timeElement.classList.add('yt-linker-editable');
 
-    timeCurrentElement.classList.add('yt-linker-editable');
-    timeCurrentElement.title = "Sağ Tık: Manuel Süre Gir"; 
+  timeElement.addEventListener('contextmenu', (e) => {
+    e.preventDefault(); e.stopPropagation();
 
-    timeCurrentElement.addEventListener('contextmenu', (e) => {
-        e.preventDefault(); e.stopPropagation();
+    const input = createElement('input', 'yt-linker-native-input');
+    input.type = 'text';
+    input.value = timeElement.textContent;
+    timeElement.style.display = 'none';
+    timeElement.before(input);
+    input.focus(); input.select();
 
-        const parent = timeCurrentElement.parentElement;
-        const currentText = timeCurrentElement.textContent;
-        timeCurrentElement.style.display = 'none';
+    let closed = false;
+    const cleanup = () => {
+      if (closed) return; // remove() ayrıca blur tetikler
+      closed = true;
+      input.remove();
+      timeElement.style.display = '';
+    };
 
-        const input = document.createElement('input');
-        input.type = 'text'; input.value = currentText; input.className = 'yt-linker-native-input';
-        parent.insertBefore(input, timeCurrentElement);
-        input.focus(); input.select();
-
-        const cleanup = () => { input.remove(); timeCurrentElement.style.display = ''; };
-
-        input.addEventListener('keydown', (ev) => {
-            if (ev.key === 'Enter') {
-                ev.preventDefault();
-                const seconds = parseInputTime(input.value);
-                const video = document.querySelector('video');
-                if (seconds !== null && video) {
-                    if (seconds <= video.duration) { video.currentTime = seconds; showNotification(`🚀 Işınlandı: ${input.value}`); } 
-                    else { showNotification("❌ Süre video uzunluğunu aşıyor!", "error"); }
-                }
-                cleanup();
-            }
-            if (ev.key === 'Escape') cleanup();
-            ev.stopPropagation(); 
-        });
-        input.addEventListener('blur', cleanup);
-    });
-}
-
-
-// --- NOT SİSTEMİ ---
-function loadAndRenderMarkers() {
-  const videoID = getVideoID(); if (!videoID) return;
-  document.querySelectorAll('.yt-linker-marker').forEach(el => el.remove());
-
-  chrome.storage.local.get([videoID], (result) => {
-    let data = result[videoID];
-    let notes = [];
-    if (Array.isArray(data)) notes = data;
-    else if (data && data.notes) notes = data.notes;
-
-    const progressBar = document.querySelector('.ytp-progress-bar');
-    const videoElement = document.querySelector('video');
-
-    if (!progressBar || !videoElement || isNaN(videoElement.duration)) {
-      setTimeout(loadAndRenderMarkers, 1000); return;
-    }
-    const duration = videoElement.duration;
-
-    notes.forEach((note) => {
-      const positionPercent = (note.time / duration) * 100;
-      const marker = document.createElement('div');
-      marker.className = 'yt-linker-marker';
-      marker.style.left = positionPercent + '%';
-      
-      marker.addEventListener('mouseenter', () => {
-        const hasImg = note.image ? " 📷" : "";
-        tooltipDiv.textContent = `${formatTime(note.time)} - ${note.text}${hasImg}`;
-        tooltipDiv.style.display = 'block';
-        const rect = marker.getBoundingClientRect();
-        tooltipDiv.style.left = (rect.left - (tooltipDiv.offsetWidth / 2)) + 'px';
-        tooltipDiv.style.top = (rect.top - 40) + 'px';
-      });
-      marker.addEventListener('mouseleave', () => { tooltipDiv.style.display = 'none'; });
-      marker.addEventListener('click', (e) => { e.stopPropagation(); videoElement.currentTime = note.time; });
-      marker.addEventListener('contextmenu', (e) => {
-        e.preventDefault(); e.stopPropagation();
-        openCustomModal("Notu Düzenle", (newText) => {
-             if (newText !== null) updateOrDeleteNote(videoID, note.time, newText);
-        });
-      });
-      progressBar.appendChild(marker);
+    isolateKeyboard(input);
+    input.addEventListener('click', (ev) => ev.stopPropagation());
+    input.addEventListener('blur', cleanup);
+    input.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') cleanup();
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      const seconds = parseInputTime(input.value);
+      const video = getVideoElement();
+      cleanup();
+      if (seconds === null) showNotification(t('errJumpInvalid'), 'error');
+      else if (!video) showNotification(t('errNoVideo'), 'error');
+      else if (seconds > video.duration) showNotification(t('errJumpTooLong'), 'error');
+      else { video.currentTime = seconds; showNotification(t('jumped', { time: formatTime(seconds) })); }
     });
   });
 }
 
-function updateOrDeleteNote(videoID, time, newText) {
-    chrome.storage.local.get([videoID], (result) => {
-        let data = result[videoID];
-        let notes = []; let title = ""; let url = "";
-        if (Array.isArray(data)) { notes = data; } 
-        else if (data) { notes = data.notes; title = data.title; url = data.url; }
+// --- İŞARETÇİLER ---
+let renderedKey = null;
+let renderCount = 0;
 
-        if (newText.trim() === "") {
-             notes = notes.filter(n => n.time !== time);
-             showNotification("🗑️ Not Silindi", "error");
-        } else {
-             const targetIndex = notes.findIndex(n => n.time === time);
-             if (targetIndex > -1) {
-                  notes[targetIndex].text = newText;
-                  showNotification("✏️ Not Güncellendi");
-             }
-        }
-        const saveData = { title: title, url: url, notes: notes };
-        chrome.storage.local.set({ [videoID]: saveData }, () => { loadAndRenderMarkers(); });
-    });
+function clearMarkers() {
+  document.querySelectorAll('.yt-linker-marker').forEach((el) => el.remove());
+  tooltipDiv.style.display = 'none';
 }
 
-function saveNote() {
-  const videoData = getVideoData(); 
+async function renderMarkers() {
+  const renderID = ++renderCount;
   const videoID = getVideoID();
-  if (!videoData || !videoID) { showNotification("❌ Video bulunamadı!", "error"); return; }
-  const videoElement = document.querySelector('video');
-  const currentTime = videoElement.currentTime;
-  videoElement.pause(); 
+  const video = getVideoElement();
+  const progressBar = document.querySelector('#movie_player .ytp-progress-bar') || document.querySelector('.ytp-progress-bar');
+  if (!videoID || !video || !progressBar || !Number.isFinite(video.duration) || isAdShowing()) { clearMarkers(); return; }
 
-  // YENİ: Custom Modal kullanıyoruz
-  openCustomModal(`Not Ekle (${formatTime(currentTime)})`, (noteText) => {
-    if (noteText) {
-      chrome.storage.local.get([videoID], (result) => {
-        let data = result[videoID];
-        let notes = [];
-        if (Array.isArray(data)) notes = data; 
-        else if (data) notes = data.notes;
-        const newNote = { time: currentTime, text: noteText };
-        if (latestScreenshot) { newNote.image = latestScreenshot; latestScreenshot = null; }
-        notes.push(newNote);
-        const saveData = { title: videoData.title, url: videoData.baseUrl, notes: notes };
-        chrome.storage.local.set({ [videoID]: saveData }, () => {
-          const msg = newNote.image ? "✅ Not + Resim Kaydedildi!" : "✅ Not Kaydedildi!";
-          showNotification(msg); loadAndRenderMarkers(); // İşaretçileri Çiz!
-        });
-      });
-    }
-    videoElement.play(); 
+  const duration = video.duration;
+  const { notes } = await getRecord(videoID);
+  if (renderID !== renderCount) return; // Bu sırada daha yeni bir çizim başladı
+  clearMarkers();
+  notes.filter((note) => note.time <= duration)
+    .forEach((note) => progressBar.appendChild(createMarker(videoID, note, duration)));
+}
+
+function createMarker(videoID, note, duration) {
+  const marker = createElement('div', 'yt-linker-marker');
+  marker.style.left = `${(note.time / duration) * 100}%`;
+
+  marker.addEventListener('mouseenter', () => {
+    tooltipDiv.textContent = `${formatTime(note.time)} - ${note.text}${note.image ? ' 📷' : ''}`;
+    overlayRoot().appendChild(tooltipDiv);
+    tooltipDiv.style.left = '0px';
+    tooltipDiv.style.display = 'block';
+    const rect = marker.getBoundingClientRect();
+    const maxLeft = document.documentElement.clientWidth - tooltipDiv.offsetWidth - 10;
+    const left = rect.left + rect.width / 2 - tooltipDiv.offsetWidth / 2;
+    tooltipDiv.style.left = `${Math.max(10, Math.min(left, maxLeft))}px`;
+    tooltipDiv.style.top = `${rect.top - tooltipDiv.offsetHeight - 10}px`;
+  });
+  marker.addEventListener('mouseleave', () => { tooltipDiv.style.display = 'none'; });
+
+  // YouTube'un çubuğu tıklanan yere sarmasını engelle, tam not saniyesine git.
+  ['pointerdown', 'mousedown'].forEach((type) => marker.addEventListener(type, (e) => e.stopPropagation()));
+  marker.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const video = getVideoElement();
+    if (video) video.currentTime = note.time;
+  });
+  marker.addEventListener('contextmenu', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (!focusOpenModal()) editNote(videoID, note);
+  });
+  return marker;
+}
+
+// --- NOT İŞLEMLERİ ---
+async function storeNotes(videoID, change, successMessage) {
+  try {
+    await updateRecord(videoID, change);
+    showNotification(successMessage);
+  } catch (error) {
+    console.error('[VideoMarker]', error);
+    showNotification(t('errStorage'), 'error');
+  }
+}
+
+function editNote(videoID, note) {
+  openNoteModal({
+    title: t('noteEditTitle', { time: formatTime(note.time) }),
+    text: note.text,
+    onSave: (text) => storeNotes(videoID, (record) => {
+      const target = record.notes.find((item) => isSameNote(item, note));
+      if (target) target.text = text;
+    }, t('noteUpdated')),
+    onDelete: () => storeNotes(videoID, (record) => {
+      record.notes = record.notes.filter((item) => !isSameNote(item, note));
+    }, t('noteDeleted'))
   });
 }
 
-// --- CORE FONKSİYONLAR ---
-async function performCopyLink() { const d=getVideoData(); if(!d)return; const t=formatTime(d.currentTime);const url=`${d.baseUrl}&t=${Math.floor(d.currentTime)}s`;const txt=`"${d.title}" dakika: ${t}`;const h=`<a href="${url}">${txt}</a>`;const p=`${txt}\n${url}`;await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([h],{type:'text/html'}),'text/plain':new Blob([p],{type:'text/plain'})})]);showNotification("✅ Link Kopyalandı!");}
-async function performScreenshot() {
-  const v = document.querySelector('video'); if (!v) return;
-  const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
-  const ctx = c.getContext("2d"); ctx.drawImage(v, 0, 0);
-  c.toBlob(async(b)=>{ await navigator.clipboard.write([new ClipboardItem({'image/png':b})]); showNotification("📸 Ekran Görüntüsü Kopyalandı!"); },'image/png');
-  latestScreenshot = compressImage(v); 
-}
-async function performGenQR() { const d=getVideoData();if(!d)return;const u=`${d.baseUrl}&t=${Math.floor(d.currentTime)}s`;const t=document.createElement("div");t.style.position="absolute";t.style.left="-9999px";document.body.appendChild(t);new QRCode(t,{text:u,width:256,height:256,correctLevel:QRCode.CorrectLevel.H});setTimeout(()=>{const c=t.querySelector("canvas");if(c)c.toBlob(async(b)=>{await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);showNotification("📱 QR Kod Kopyalandı!");t.remove();});},100);}
+function addNote() {
+  if (focusOpenModal()) return;
+  const data = getVideoData();
+  if (data.error) { showNotification(t(data.error), 'error'); return; }
+  const { videoID, title, currentTime } = data;
+  const video = getVideoElement();
+  const wasPlaying = !video.paused && !video.ended;
+  video.pause();
 
-// --- LISTENERS ---
-document.addEventListener('keydown', (event) => {
-  if (!event.altKey) return;
-  if (event.code === 'KeyC') { event.preventDefault(); performCopyLink(); }
-  if (event.code === 'KeyS') { event.preventDefault(); performScreenshot(); }
-  if (event.code === 'KeyQ') { event.preventDefault(); performGenQR(); }
-  if (event.code === 'KeyA') { event.preventDefault(); saveNote(); }
-});
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-    if (request.action === "getVideoDetails") { const d = getVideoData(); sendResponse({title:d.title,currentTime:d.currentTime,videoUrl:d.baseUrl}); }
-    else if (request.action === "captureScreenshot") { 
-        const v = document.querySelector('video'); 
-        if(v){
-            const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);
-            const fullData = c.toDataURL("image/png"); latestScreenshot = compressImage(v); sendResponse({dataUrl: fullData});
-        }
+  openNoteModal({
+    title: t('noteAddTitle', { time: formatTime(currentTime) }),
+    screenshot: latestScreenshot?.videoID === videoID ? latestScreenshot.image : null,
+    onClose: () => { if (wasPlaying && getVideoID() === videoID) video.play().catch(() => {}); },
+    onSave: (text, image) => {
+      const note = { id: createNoteID(), time: currentTime, text };
+      if (image) { note.image = image; latestScreenshot = null; }
+      storeNotes(videoID, (record) => {
+        record.title = title;
+        record.notes.push(note);
+      }, t(image ? 'noteImageSaved' : 'noteSaved'));
     }
-    else if (request.action === "addNote") { saveNote(); }
-    return true;
+  });
+}
+
+// --- KOPYALAMA ---
+async function runCopy(action, successKey) {
+  const data = getVideoData();
+  if (data.error) { showNotification(t(data.error), 'error'); return; }
+  try {
+    await action(data);
+    showNotification(t(successKey));
+  } catch (error) {
+    console.error('[VideoMarker]', error);
+    showNotification(t(error.message === 'errScreenshot' ? 'errScreenshot' : 'errClipboard'), 'error');
+  }
+}
+
+const SHORTCUTS = {
+  KeyC: () => runCopy(copyVideoLink, 'linkCopied'),
+  KeyS: () => runCopy(({ videoID }) => copyCanvas(takeScreenshot(videoID)), 'screenshotCopied'),
+  KeyQ: () => runCopy(copyVideoQR, 'qrCopied'),
+  KeyA: addNote
+};
+
+// --- DİNLEYİCİLER ---
+document.addEventListener('keydown', (event) => {
+  // AltGr, Windows'ta Ctrl+Alt olarak gelir; AltGr+Q (@) gibi tuşlar kısayol sayılmamalı.
+  if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.getModifierState('AltGraph')) return;
+  if (event.repeat || event.target.closest?.('input, textarea, [contenteditable]:not([contenteditable="false"])')) return;
+  const action = SHORTCUTS[event.code];
+  if (!action || !getVideoID()) return;
+  event.preventDefault();
+  action();
 });
 
-// --- DÖNGÜ VE GÖZLEMCİLER ---
-let lastUrl = location.href; 
-const observer = new MutationObserver(() => {
-  const url = location.href;
-  if (url !== lastUrl) { lastUrl = url; setTimeout(loadAndRenderMarkers, 2000); }
-  enableNativeTimeEditing();
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === 'getVideoDetails') {
+    sendResponse(getVideoData());
+  } else if (request.action === 'captureScreenshot') {
+    const data = getVideoData();
+    if (data.error) { sendResponse(data); return; }
+    try {
+      sendResponse({ dataUrl: takeScreenshot(data.videoID).toDataURL('image/png') });
+    } catch (error) {
+      console.error('[VideoMarker]', error);
+      sendResponse({ error: 'errScreenshot' });
+    }
+  } else if (request.action === 'addNote') {
+    addNote();
+    sendResponse({ ok: true });
+  }
 });
-observer.observe(document.body, {subtree: true, childList: true});
 
-// İlk açılış
-setTimeout(() => {
-    loadAndRenderMarkers();
-    enableNativeTimeEditing();
-}, 2000);
+// Notlar bu sekmede, başka sekmede veya kütüphanede değişince çubuğu tazele.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes[getVideoID()]) renderMarkers();
+});
+
+// YouTube sayfayı yenilemeden video değiştirir; durum değiştiyse işaretçileri yeniden çiz.
+function checkPage() {
+  const video = getVideoID() ? getVideoElement() : null;
+  const hasBar = Boolean(document.querySelector('.ytp-progress-bar'));
+  const key = [getVideoID(), video?.duration, hasBar, isAdShowing()].join('|');
+  if (key !== renderedKey) { renderedKey = key; renderMarkers(); }
+  if (video) enableNativeTimeEditing();
+}
+
+I18N.ready.then(() => {
+  checkPage();
+  const timer = setInterval(() => {
+    // Eklenti güncellendiyse bu eski kopyanın bağlantısı kopmuştur.
+    if (!chrome.runtime?.id) { clearInterval(timer); return; }
+    checkPage();
+  }, 1000);
+  document.addEventListener('yt-navigate-finish', checkPage);
+});
